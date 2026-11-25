@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Realtime Kanban Board</title>
+
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+
+  <body>
+    <main class="app">
+      <section id="board-menu-view" class="view">
+        <div class="menu-header">
+          <h1>My Boards</h1>
+
+          <button id="create-board-button" class="primary-button">
+            + Create Board
+          </button>
+        </div>
+
+        <div id="board-list" class="board-list"></div>
+      </section>
+
+      <section id="board-view" class="view hidden">
+        <header class="board-header">
+          <button id="back-to-boards" class="secondary-button">
+            ← Back to Boards
+          </button>
+
+          <h1
+            id="board-title"
+            class="board-title"
+            contenteditable="true"
+            spellcheck="false"
+          >
+            My Kanban Board
+          </h1>
+
+          <span id="connection-status">Connecting...</span>
+        </header>
+
+        <div id="online-users" class="online-users"></div>
+
+        <form id="todo-form">
+          <input
+            id="todo-input"
+            type="text"
+            placeholder="New TODO..."
+          />
+
+          <select id="todo-color">
+            <option value="#ef4444">Red</option>
+            <option value="#facc15">Yellow</option>
+            <option value="#3b82f6">Blue</option>
+            <option value="#22c55e">Green</option>
+            <option value="#a855f7">Purple</option>
+            <option value="#f97316">Orange</option>
+            <option value="#ec4899">Pink</option>
+            <option value="#9ca3af">Gray</option>
+            <option value="#ffffff">White</option>
+          </select>
+
+          <button class="primary-button" type="submit">
+            Add +
+          </button>
+        </form>
+
+        <div class="lanes">
+          <section class="swim-lane" data-lane="todo">
+            <h2 class="heading">TODO</h2>
+            <div class="task-list"></div>
+          </section>
+
+          <section class="swim-lane" data-lane="doing">
+            <h2 class="heading">Doing</h2>
+            <div class="task-list"></div>
+          </section>
+
+          <section class="swim-lane" data-lane="done">
+            <h2 class="heading">Done</h2>
+            <div class="task-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

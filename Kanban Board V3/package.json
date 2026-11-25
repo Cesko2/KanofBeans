@@ -1,0 +1,16 @@
+{
+  "name": "realtime-kanban-board",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "y-websocket-server"
+  },
+  "dependencies": {
+    "vite": "latest",
+    "y-indexeddb": "latest",
+    "y-websocket": "latest",
+    "yjs": "latest"
+  },
+  "devDependencies": {}
+}
