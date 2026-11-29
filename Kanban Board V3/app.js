@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { WebsocketProvider } from "y-websocket";
+import { HocuspocusProvider } from "@hocuspocus/provider";
 import { IndexeddbPersistence } from "y-indexeddb";
 
 const WEBSOCKET_URL =
@@ -52,21 +52,25 @@ let draggedTaskId = null;
 
 const rootDoc = new Y.Doc();
 
-const rootProvider = new WebsocketProvider(
-    WEBSOCKET_URL,
-    ROOT_ROOM,
-    rootDoc
-);
+const rootProvider = new HocuspocusProvider({
+  url: WEBSOCKET_URL,
+  name: ROOT_ROOM,
+  document: rootDoc,
+
+  onConnect() {
+    connectionStatus.innerText = "Connected";
+  },
+
+  onDisconnect() {
+    connectionStatus.innerText = "Disconnected";
+  },
+
+  onAuthenticationFailed() {
+    connectionStatus.innerText = "Authentication Failed";
+  }
+});
 
 const boardRegistry = rootDoc.getMap("boards");
-
-rootProvider.on("status", ({ status }) => {
-    if (status === "connected") {
-        connectionStatus.innerText = "Connected";
-    } else {
-        connectionStatus.innerText = "Disconnected";
-    }
-});
 
 boardRegistry.observe(() => {
     if (boardView.classList.contains("hidden")) {
@@ -211,11 +215,11 @@ function openBoard(boardId) {
 
     boardDoc = new Y.Doc();
 
-    boardProvider = new WebsocketProvider(
-        WEBSOCKET_URL,
-        `kanban-board-${boardId}`,
-        boardDoc
-    );
+    boardProvider = new HocuspocusProvider({
+        url: WEBSOCKET_URL,
+        name: `kanban-board-${boardId}`,
+        document: boardDoc
+    });
 
     offlineProvider = new IndexeddbPersistence(
         `kanban-board-${boardId}`,
