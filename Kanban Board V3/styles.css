@@ -1,15 +1,23 @@
+:root {
+    --background: #48260d;
+    --subcolor: #dcb69a;
+    --light-color: #f8eee7;
+    --dark-text: #48260d;
+    --shadow: rgba(30, 12, 2, 0.35);
+}
+
 * {
-box-sizing: border-box;
-margin: 0;
-padding: 0;
-font-family: Arial, sans-serif;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
 }
 
 body {
     min-height: 100vh;
     overflow-x: hidden;
-
-    background: linear-gradient(135deg, #334155, #64748b);
+    background: var(--background);
+    color: var(--dark-text);
 }
 
 button,
@@ -43,17 +51,21 @@ button {
 }
 
 .primary-button {
-    background: #2563eb;
-    color: white;
+    background: var(--subcolor);
+    color: var(--dark-text);
 }
 
 .primary-button:hover {
-    background: #1d4ed8;
+    background: #c99d7e;
 }
 
 .secondary-button {
-    background: white;
-    color: #222;
+    background: var(--light-color);
+    color: var(--dark-text);
+}
+
+.secondary-button:hover {
+    background: #ffffff;
 }
 
 /* Board menu */
@@ -69,8 +81,8 @@ button {
     padding: 24px;
 
     border-radius: 8px;
-    background: white;
-    box-shadow: 0 5px 15px #0004;
+    background: var(--subcolor);
+    box-shadow: 0 5px 15px var(--shadow);
 }
 
 .menu-header h1 {
@@ -95,29 +107,29 @@ button {
     padding: 18px;
 
     border-radius: 8px;
-    background: white;
-    box-shadow: 0 5px 15px #0003;
+    background: var(--subcolor);
+    box-shadow: 0 5px 15px var(--shadow);
 }
 
 .board-options,
 .task-options {
     border: none;
     background: transparent;
-    color: #555;
+    color: var(--dark-text);
     font-size: 24px;
     line-height: 1;
 }
 
 .board-options:hover,
 .task-options:hover {
-    color: #000;
+    color: #9b5f36;
 }
 
 .open-board-button {
     flex: 1;
     border: none;
     background: transparent;
-    color: #222;
+    color: var(--dark-text);
     font-size: 20px;
     font-weight: bold;
     text-align: left;
@@ -125,14 +137,14 @@ button {
 }
 
 .open-board-button:hover {
-    color: #2563eb;
+    color: #9b5f36;
 }
 
 .empty-message {
     grid-column: 1 / -1;
     padding: 40px;
     border-radius: 8px;
-    background: white;
+    background: var(--subcolor);
     text-align: center;
 }
 
@@ -151,8 +163,8 @@ button {
     padding: 10px;
 
     border-radius: 6px;
-    background: white;
-    box-shadow: 0 5px 15px #0005;
+    background: var(--subcolor);
+    box-shadow: 0 5px 15px var(--shadow);
 }
 
 .board-menu button,
@@ -163,20 +175,24 @@ button {
 
     border: none;
     border-radius: 4px;
-    background: #e5e7eb;
-    color: #111;
+    background: var(--light-color);
+    color: var(--dark-text);
     font-size: 13px;
 }
 
 .board-menu button:hover,
 .task-menu button:hover,
 .task-menu select:hover {
-    background: #d1d5db;
+    background: #ffffff;
 }
 
 .delete-option {
-    background: #dc2626 !important;
+    background: #9f2d20 !important;
     color: white !important;
+}
+
+.delete-option:hover {
+    background: #7f1d1d !important;
 }
 
 /* Board */
@@ -196,26 +212,26 @@ button {
     min-width: 250px;
     padding: 10px;
 
-    color: white;
+    color: var(--subcolor);
     font-size: clamp(28px, 5vw, 44px);
     text-align: center;
     outline: none;
 }
 
 .board-title:focus {
-    border-bottom: 2px solid white;
+    border-bottom: 2px solid var(--subcolor);
 }
 
 #connection-status {
 justify-self: end;
-color: white;
+color: var(--subcolor);
 font-size: 13px;
 }
 
 .online-users {
     max-width: 1400px;
     margin: 10px auto 0;
-    color: white;
+    color: var(--subcolor);
     text-align: right;
     font-size: 13px;
 }
@@ -236,8 +252,14 @@ margin: 24px auto 0;
 padding: 12px;
 border: none;
 border-radius: 5px;
-background: white;
+background: var(--light-color);
+color: var(--dark-text);
 outline: none;
+}
+
+#todo-form input:focus,
+#todo-form select:focus {
+outline: 2px solid var(--subcolor);
 }
 
 #todo-form input {
@@ -261,13 +283,13 @@ width: 250px;
     padding: 14px;
 
     border-radius: 7px;
-    background: #f4f4f4;
-    box-shadow: 0 5px 15px #0004;
+    background: var(--subcolor);
+    box-shadow: 0 5px 15px var(--shadow);
 }
 
 .heading {
     margin-bottom: 12px;
-    color: #222;
+    color: var(--dark-text);
 }
 
 .task-list {
@@ -288,8 +310,8 @@ width: 250px;
     padding: 16px 12px;
 
     border-radius: 5px;
-    color: #111;
-    box-shadow: 0 4px 10px #0003;
+    color: var(--dark-text);
+    box-shadow: 0 4px 10px var(--shadow);
     overflow-wrap: anywhere;
 
     cursor: grab;
