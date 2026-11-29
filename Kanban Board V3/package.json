@@ -4,13 +4,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "y-websocket-server"
+    "server": "node server.js"
   },
   "dependencies": {
-    "vite": "latest",
-    "y-indexeddb": "latest",
-    "y-websocket": "latest",
-    "yjs": "latest"
-  },
-  "devDependencies": {}
+    "@hocuspocus/extension-sqlite": "^4.9.0",
+    "@hocuspocus/provider": "^4.9.0",
+    "@hocuspocus/server": "^4.9.0",
+    "better-sqlite3": "^13.2.0",
+    "vite": "8.3.7",
+    "y-indexeddb": "9.0.12",
+    "y-websocket": "3.1.0",
+    "yjs": "13.6.33"
+  }
 }
