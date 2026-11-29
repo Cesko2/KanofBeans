@@ -25,6 +25,7 @@ const boardTitle = document.getElementById("board-title");
 const todoForm = document.getElementById("todo-form");
 const todoInput = document.getElementById("todo-input");
 const todoColor = document.getElementById("todo-color");
+const todoDue = document.getElementById("todo-due"); // due date input 
 const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
 
@@ -310,7 +311,25 @@ function getTasksMap() {
     return boardDoc.getMap("tasks");
 }
 
-function createTask(text, color) {
+// Gets todays date 
+function getTodayString(){
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0"); // add 1 cause it be starting at 0 
+    const day = String(now.getDate()).padStart(2, "0");
+
+    return `${now.getFullYear()}-${month}-${day}`;
+}
+
+// makes the date into short form eg. Dec 11  
+function formatDueDate(due){
+    const [year, month, day] = due.split("-").map(Number);
+    // now we taking one away from the month cause starts at 0  
+    return new Date(year, month - 1, day).toLocaleDateString(undefined, {month: "short", day:"numeric"}); 
+
+}
+
+
+function createTask(text, color, due) {
     const tasks = getTasksMap();
     const taskId = createId();
     const task = new Y.Map();
@@ -321,6 +340,11 @@ function createTask(text, color) {
     task.set("position", Date.now());
 
     tasks.set(taskId, task);
+
+    // put the due date only when date chosen
+    if(due){
+        task.set("due", due);
+    }
 }
 
 function getTaskEntries(tasks) {
@@ -359,6 +383,32 @@ function createTaskElement(taskId, task) {
     text.classList.add("task-text");
     text.innerText = task.get("text");
 
+// due date shown on the box 
+    const body = document.createElement("div");
+    body.classList.add("task-body");
+    body.appendChild(text);
+
+    const due = task.get("due");
+// show the label only if a date is picked 
+    if(due){
+        const dueLabel = document.createElement("span");
+        dueLabel.classList.add("task-due");
+
+        const overdue = due < getTodayString() && task.get("lane") !== "done";
+
+        dueLabel.innerText = overdue
+        ? `Overdue - ${formatDueDate(due)}` // overdue 
+        : `Due ${formatDueDate(due)}`;  // regular due 
+
+        // for adding red outline 
+        if(overdue){
+            element.classList.add("overdue"); 
+        }
+        body.appendChild(dueLabel);
+    }
+
+
+
     const optionsButton = document.createElement("button");
     optionsButton.classList.add("task-options");
     optionsButton.innerText = "⋯";
@@ -379,7 +429,7 @@ function createTaskElement(taskId, task) {
         element.classList.remove("dragging");
     });
 
-    element.appendChild(text);
+    element.appendChild(body);
     element.appendChild(optionsButton);
 
     return element;
@@ -394,16 +444,38 @@ function showTaskMenu(taskId, task, optionsButton) {
     const editButton = document.createElement("button");
     editButton.innerText = "Edit task";
 
-    const colorSelect = document.createElement("select");
 
-    colors.forEach((color) => {
-        const option = document.createElement("option");
+    // color option for the edit task 
+    const colorOption = document.createElement("label");
+    colorOption.classList.add("color-option");
+    colorOption.innerText = "Color";
 
-        option.value = color.value;
-        option.innerText = color.name;
-        option.selected = color.value === task.get("color");
+    // color picker 
+    const colorInput = document.createElement("input");
+    colorInput.type = "color";
+    colorInput.value = task.get("color");
+    colorInput.setAttribute("list", "preset-color");
+    colorOption.appendChild(colorInput);
 
-        colorSelect.appendChild(option);
+
+    // 
+    const dueOption = document.createElement("label");
+    dueOption.classList.add("due-option");
+    dueOption.innerText = "Due :";
+
+    const dueInput = document.createElement("Input");
+    dueInput.type = "date";
+    dueInput.value = task.get("due") || "";
+
+    dueOption.appendChild(dueInput);
+
+    dueInput.addEventListener("change", () => {
+        if(dueInput.value){
+            task.set("due", dueInput.value);
+        }else{
+            task.delete("due");
+        }
+        closeActiveMenu();
     });
 
     const deleteButton = document.createElement("button");
@@ -423,8 +495,9 @@ function showTaskMenu(taskId, task, optionsButton) {
         closeActiveMenu();
     });
 
-    colorSelect.addEventListener("change", () => {
-        task.set("color", colorSelect.value);
+    
+    colorInput.addEventListener("change", () => {
+        task.set("color", colorInput.value);
         closeActiveMenu();
     });
 
@@ -438,7 +511,8 @@ function showTaskMenu(taskId, task, optionsButton) {
     });
 
     menu.appendChild(editButton);
-    menu.appendChild(colorSelect);
+    menu.appendChild(colorOption);
+    menu.appendChild(dueOption); // Added due date row 
     menu.appendChild(deleteButton);
 
     document.body.appendChild(menu);
@@ -475,9 +549,10 @@ todoForm.addEventListener("submit", (event) => {
         return;
     }
 
-    createTask(text, todoColor.value);
+    createTask(text, todoColor.value, todoDue.value); // added due date to pass to 
 
     todoInput.value = "";
+    todoDue.value = ""; // clear date for next task
 });
 
 boardTitle.addEventListener("blur", () => {
