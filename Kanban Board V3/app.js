@@ -48,7 +48,9 @@ const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
 const shareBoardButton = document.getElementById("share-board-button");
 
-const lanes = document.querySelectorAll(".swim-lane");
+function getLanes() {
+  return document.querySelectorAll(".swim-lane");
+}
 
 const colors = [
     { name: "Red", value: "#ef4444" },
@@ -195,6 +197,10 @@ async function createNewBoard() {
     boardRegistry.set(boardId, {
         name: name.trim()
     });
+
+    lanesMap.push(["todo"]);
+    lanesMap.push(["doing"]);
+    lanesMap.push(["done"]);
 
     openBoard(boardId);
 }
@@ -362,6 +368,7 @@ function openBoard(boardId) {
     const boardInfo = boardRegistry.get(boardId);
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
+    const lanesMap = boardDoc.getMap("lanes");
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
@@ -396,6 +403,7 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
+    renderLanes();
     renderTasks(tasks);
 }
 
@@ -519,7 +527,7 @@ function getTaskEntries(tasks) {
 }
 
 function renderTasks(tasks) {
-    lanes.forEach((lane) => {
+    getLanes().forEach((lane) => {
         const laneName = lane.dataset.lane;
         const taskList = lane.querySelector(".task-list");
 
@@ -776,6 +784,46 @@ function moveTask(taskId, laneName) {
     task.set("position", Date.now());
 }
 
+function renderLanes() {
+  lanesContainer.innerHTML ="";
+
+  lanesMap.forEach((laneName) => {
+    createLaneElement(laneName);
+  });
+}
+
+function createLaneElement(name) {
+  const lane = document.createElement("section");
+
+  lane.className = "swim-lane";
+  lane.dataset.lane = name;
+
+  lane.innerHTML = `
+    <h2 class="heading">${name}</h2>
+    <div class="task-list"></div>
+    `;
+
+  lanesContainer.appendChild(lane);
+
+  attachDropListeners(lane);
+}
+
+const sectionForm = document.getElementById("section-form");
+
+lanesMap.observe(() => {
+  renderLanes();
+  renderTasks(tasks);
+});
+
+sectionForm.addEventListener("submit", () => {
+  const name = document.getElementById("section-name").value.trim(); 
+
+  if (!name) return;
+
+  lanesMap.push([name.toLowerCase()]);
+  document.getElementById("section-name").value = "";
+});
+
 createBoardButton.addEventListener("click", createNewBoard);
 
 if (shareBoardButton) {
@@ -822,7 +870,7 @@ boardTitle.addEventListener("blur", () => {
     }
 });
 
-lanes.forEach((lane) => {
+getLanes().forEach((lane) => {
     lane.addEventListener("dragover", (event) => {
         event.preventDefault();
     });
