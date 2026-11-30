@@ -840,6 +840,7 @@ function createLaneElement(laneId, name) {
     <div class="task-list"></div>
     `;
 
+  lane.appendChild(deleteButton);
   lanesContainer.appendChild(lane);
 }
 
