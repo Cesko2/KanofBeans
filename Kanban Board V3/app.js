@@ -797,7 +797,7 @@ function renderLanes() {
   lanesContainer.innerHTML ="";
 
   getLanesMap().forEach((laneName) => {
-    createLaneElement(lane.get("laneName"));
+    createLaneElement(laneName.get("laneName"));
   });
 }
 
