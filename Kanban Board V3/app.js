@@ -100,7 +100,6 @@ const rootProvider = new HocuspocusProvider({
 });
 
 const boardRegistry = rootDoc.getMap("boards");
-const lanesMap = boardDoc.getMap("lanes");
 
 async function loadAccessibleBoards() {
     const response = await fetch(`${AUTH_URL}/boards`, {
@@ -198,10 +197,6 @@ async function createNewBoard() {
     boardRegistry.set(boardId, {
         name: name.trim()
     });
-
-    lanesMap.push(["todo"]);
-    lanesMap.push(["doing"]);
-    lanesMap.push(["done"]);
 
     openBoard(boardId);
 }
@@ -369,6 +364,7 @@ function openBoard(boardId) {
     const boardInfo = boardRegistry.get(boardId);
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
+    const lanesMap = boardDoc.getMap("lanes");
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
@@ -403,6 +399,9 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
+    lanesMap.push(["todo"]);
+    lanesMap.push(["doing"]);
+    lanesMap.push(["done"]);
     renderLanes();
     renderTasks(tasks);
 }
