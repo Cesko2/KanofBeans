@@ -798,16 +798,16 @@ function moveTask(taskId, laneName) {
 function renderLanes() {
   lanesContainer.innerHTML ="";
 
-  getLanesMap().forEach((laneName) => {
-    createLaneElement(laneName.get("laneName"));
+  getLanesMap().forEach((lane) => {
+    createLaneElement(lane.get("laneId"), lane.get("laneName"));
   });
 }
 
-function createLaneElement(name) {
+function createLaneElement(landId, name) {
   const lane = document.createElement("section");
 
   lane.className = "swim-lane";
-  lane.dataset.lane = name;
+  lane.dataset.lane = laneId;
 
   lane.innerHTML = `
     <h2 class="heading">${name}</h2>
