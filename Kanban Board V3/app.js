@@ -814,8 +814,6 @@ function createLaneElement(name) {
     `;
 
   lanesContainer.appendChild(lane);
-
-  attachDropListeners(lane);
 }
 
 const sectionForm = document.getElementById("section-form");
