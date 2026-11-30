@@ -803,7 +803,7 @@ function renderLanes() {
   });
 }
 
-function createLaneElement(landId, name) {
+function createLaneElement(laneId, name) {
   const lane = document.createElement("section");
 
   lane.className = "swim-lane";
