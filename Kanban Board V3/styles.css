@@ -480,13 +480,27 @@ width: 250px;
     font-weight: normal;
     resize: vertical;
 }
+/* Connection styling */
+#connection-status.offline, #connection-status.online, #connection-status.syncing{
+    max-width: 320px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+}
 
+#connection-status.offline{
+    background: rgb(170, 1, 1);
+}
 
+#connection-status.online{
+    background: rgb(1, 170, 1);
+}
 
-
-
-
-
+#connection-status.syncing{
+    background: rgb(2, 2, 172);
+}
 
 /* Responsive */
 

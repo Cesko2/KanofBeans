@@ -84,20 +84,139 @@ const rootProvider = new HocuspocusProvider({
   document: rootDoc,
   token: authToken,
 
-  onConnect() {
-    connectionStatus.innerText = "Connected";
-  },
-
-  onDisconnect() {
-    connectionStatus.innerText = "Disconnected";
-  },
-
   onAuthenticationFailed() {
     connectionStatus.innerText = "Authentication Failed";
   }
 });
 
 const boardRegistry = rootDoc.getMap("boards");
+
+
+//connection status : connected, conncecting, disconnected 
+const providerStatus = new Map();
+const providerWaiting = new Map(); // amount of changes 
+
+let wentOffline = false;
+let offlineTimer = null; // waits 1 sec before going offline 
+let onlineTimer = null; // keep back online message for 3 secs 
+let syncingShown = false; // for showing when reconnected 
+let syncingTimer = null; // keeps reconnected on for longer 
+
+
+// follow board connection or board list if board not open 
+function getActiveProvider(){
+    return boardProvider || rootProvider;
+}
+
+// changes the status text & color 
+function setStatus(text, style){
+    connectionStatus.innerText = text;
+    connectionStatus.classList.toggle("offline", style === "offline");
+    connectionStatus.classList.toggle("online", style === "online");
+    connectionStatus.classList.toggle("syncing", style === "syncing");
+}
+
+// Updates connection status to what it should be 
+function updateConnectionStatus(){
+    const provider = getActiveProvider();
+    const isConnected = providerStatus.get(provider) === "connected";
+    const waiting = providerWaiting.get(provider) || 0;
+
+    // This is for if user is not connected 
+    if(!isConnected){
+        if(!wentOffline){
+            setStatus("Connecting...");
+             
+            if(!offlineTimer){
+                offlineTimer = setTimeout(() => {
+                    offlineTimer = null;
+
+                    if(providerStatus.get(getActiveProvider()) !== "connected"){
+                        wentOffline = true;
+                        updateConnectionStatus();
+                    }
+                }, 1000);
+            }
+            return;
+    }
+    // the offline plus the changes that were made 
+    clearTimeout(onlineTimer);
+    syncingShown = false;
+    clearTimeout(syncingTimer);
+    syncingTimer = null;
+    setStatus("Offline - Changes will sync when you reconnect" + (waiting > 0 ? ` ${waiting} change${waiting === 1 ? "" : "s"} waiting` : ""), "offline");
+    return;
+}
+
+  // clear offline timer if connection comes back quick
+  clearTimeout(offlineTimer);
+  offlineTimer = null;
+
+  // wasnt offline 
+    if(!wentOffline){
+        if(!onlineTimer){
+            setStatus("Connected");
+        }
+        return;
+    }
+
+
+    // Starts ther syncing timer after reconnecting 
+    if(!syncingShown){
+        syncingShown = true;
+        syncingTimer = setTimeout(() => {
+
+                syncingTimer = null;
+                updateConnectionStatus();
+        }, 1500);
+    }
+    // Keeps showing reconnected while changes waiting or the 1.5 secs arent done yet
+    if(waiting > 0 || syncingTimer){
+        setStatus(waiting > 0 ? `Reconnected - syncing ${waiting} change${waiting === 1 ? "" : "s"}...`: "Reconnected - syncing...", "syncing");
+        return;
+    }
+    // reset for next time its offline 
+    syncingShown = false;
+
+    // once synced 
+    wentOffline = false;
+    setStatus("Back Online -> All changes synced", "online");
+
+    // 3 seconds it waits to go back to plain text 
+    clearTimeout(onlineTimer);
+    onlineTimer = setTimeout(() => {
+        onlineTimer = null;
+        updateConnectionStatus();
+    }, 3000);
+
+}
+
+// Track the connection and update status once changed 
+function trackConnection(provider){
+    providerStatus.set(provider, "connecting");
+    providerWaiting.set(provider, 0);
+
+    //The status when the websocket connects 
+    provider.on("status", ({status}) => {
+        providerStatus.set(provider, status);
+
+        if(provider === getActiveProvider()){
+            updateConnectionStatus();
+        }
+    });
+
+    //The unsynced changes that have not yet been confirmed 
+    provider.on("unsyncedChanges", ({number}) => {
+        providerWaiting.set(provider, number);
+
+        if(provider === getActiveProvider()){
+            updateConnectionStatus();
+        }
+    });
+}
+// start tracking as soon as page loads 
+trackConnection(rootProvider);
+
 
 async function loadAccessibleBoards() {
     const response = await fetch(`${AUTH_URL}/boards`, {
@@ -354,6 +473,10 @@ function openBoard(boardId) {
         token: authToken
     });
 
+    // follow this connection 
+    trackConnection(boardProvider);
+    updateConnectionStatus();
+
     offlineProvider = new IndexeddbPersistence(
         `kanban-board-${boardId}`,
         boardDoc
@@ -375,12 +498,7 @@ function openBoard(boardId) {
         renderTasks(tasks);
     });
 
-    boardProvider.on("status", ({ status }) => {
-        connectionStatus.innerText =
-        status === "connected"
-        ? "Connected"
-        : "Disconnected";
-    });
+
 
     boardProvider.awareness.setLocalStateField("user", {
         name: currentUser.username,
@@ -434,8 +552,15 @@ async function shareCurrentBoard() {
 
 function closeBoardConnection() {
     if (boardProvider) {
+        // forget the boards connection info
+        providerStatus.delete(boardProvider);
+        providerWaiting.delete(boardProvider);
+        
+        
         boardProvider.destroy();
         boardProvider = null;
+
+        updateConnectionStatus(); // status goes back 
     }
 
     if (offlineProvider) {
