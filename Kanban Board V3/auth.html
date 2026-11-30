@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in - KanofBeans</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="auth-page">
+    <main class="auth-container">
+        <section class="auth-card">
+            <div class="auth-logo">☕</div>
+            <h1>KanofBeans</h1>
+            <p class="auth-subtitle">Organize your work, one bean at a time.</p>
+
+            <div class="auth-tabs">
+                <button id="loginTab" class="auth-tab active" type="button">Log in</button>
+                <button id="registerTab" class="auth-tab" type="button">Create account</button>
+            </div>
+
+            <form id="authForm" class="auth-form">
+                <label for="username">Username</label>
+                <input id="username" type="text" placeholder="Enter your username" autocomplete="username" required>
+
+                <label for="password">Password</label>
+                <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+
+                <button id="submitButton" type="submit" class="auth-button">Log in</button>
+                <p id="message" class="auth-message"></p>
+            </form>
+        </section>
+    </main>
+
+    <script type="module" src="/auth.js"></script>
+</body>
+</html>

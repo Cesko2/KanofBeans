@@ -7,7 +7,25 @@ window.location.hostname === "localhost"
 ? "ws://localhost:1234"
 : `ws://${window.location.hostname}:1234`;
 
-const ROOT_ROOM = "kanban-board-registry";
+const AUTH_URL = `http://${window.location.hostname}:3000`;
+const authToken = localStorage.getItem("authToken");
+
+if (!authToken) {
+    window.location.href = "/auth.html";
+}
+
+function decodeToken(token) {
+    const encodedPayload = token.split(".")[1];
+    const base64Payload = encodedPayload
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+
+    return JSON.parse(atob(base64Payload));
+}
+
+const currentUser = decodeToken(authToken);
+const currentUserId = Number(currentUser.id);
+const ROOT_ROOM = `kanban-board-registry-${currentUserId}`;
 
 const boardMenuView = document.getElementById("board-menu-view");
 const boardView = document.getElementById("board-view");
@@ -28,6 +46,7 @@ const todoColor = document.getElementById("todo-color");
 const todoDue = document.getElementById("todo-due"); // due date input 
 const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
+const shareBoardButton = document.getElementById("share-board-button");
 
 const lanes = document.querySelectorAll(".swim-lane");
 
@@ -57,6 +76,7 @@ const rootProvider = new HocuspocusProvider({
   url: WEBSOCKET_URL,
   name: ROOT_ROOM,
   document: rootDoc,
+  token: authToken,
 
   onConnect() {
     connectionStatus.innerText = "Connected";
@@ -72,6 +92,28 @@ const rootProvider = new HocuspocusProvider({
 });
 
 const boardRegistry = rootDoc.getMap("boards");
+
+async function loadAccessibleBoards() {
+    const response = await fetch(`${AUTH_URL}/boards`, {
+        headers: {
+            "Authorization": `Bearer ${authToken}`
+        }
+    });
+
+    if (!response.ok) {
+        return;
+    }
+
+    const data = await response.json();
+
+    data.boards.forEach((board) => {
+        if (!boardRegistry.has(board.boardId)) {
+            boardRegistry.set(board.boardId, {
+                name: board.name
+            });
+        }
+    });
+}
 
 boardRegistry.observe(() => {
     if (boardView.classList.contains("hidden")) {
@@ -94,7 +136,7 @@ function closeActiveMenu() {
     }
 }
 
-function createNewBoard() {
+async function createNewBoard() {
     const name = prompt("Enter a name for the new board:");
 
     if (!name || name.trim() === "") {
@@ -102,6 +144,23 @@ function createNewBoard() {
     }
 
     const boardId = createId();
+
+    const response = await fetch(`${AUTH_URL}/boards`, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${authToken}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            boardId,
+            name: name.trim()
+        })
+    });
+
+    if (!response.ok) {
+        alert("The board could not be created. Please log in again.");
+        return;
+    }
 
     boardRegistry.set(boardId, {
         name: name.trim()
@@ -219,7 +278,8 @@ function openBoard(boardId) {
     boardProvider = new HocuspocusProvider({
         url: WEBSOCKET_URL,
         name: `kanban-board-${boardId}`,
-        document: boardDoc
+        document: boardDoc,
+        token: authToken
     });
 
     offlineProvider = new IndexeddbPersistence(
@@ -251,7 +311,7 @@ function openBoard(boardId) {
     });
 
     boardProvider.awareness.setLocalStateField("user", {
-        name: "User",
+        name: currentUser.username,
         color: "#2563eb"
     });
 
@@ -265,6 +325,39 @@ function openBoard(boardId) {
     boardTitle.innerText = metadata.get("title");
 
     renderTasks(tasks);
+}
+
+async function shareCurrentBoard() {
+    if (!currentBoardId) {
+        return;
+    }
+
+    const username = prompt("Enter the username to share this board with:");
+
+    if (!username || !username.trim()) {
+        return;
+    }
+
+    const response = await fetch(
+        `${AUTH_URL}/boards/${encodeURIComponent(currentBoardId)}/share`,
+        {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${authToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ username: username.trim() })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error || "The board could not be shared.");
+        return;
+    }
+
+    alert(data.message);
 }
 
 function closeBoardConnection() {
@@ -538,6 +631,10 @@ function moveTask(taskId, laneName) {
 
 createBoardButton.addEventListener("click", createNewBoard);
 
+if (shareBoardButton) {
+    shareBoardButton.addEventListener("click", shareCurrentBoard);
+}
+
 backToBoardsButton.addEventListener("click", showBoardList);
 
 todoForm.addEventListener("submit", (event) => {
@@ -606,3 +703,6 @@ document.addEventListener("click", (event) => {
 });
 
 renderBoardMenu();
+loadAccessibleBoards().catch((error) => {
+    console.error("Could not load shared boards:", error);
+});

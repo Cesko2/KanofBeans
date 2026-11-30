@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+kanofbeans.sqlite
+kanofbeans.sqlite-shm
+kanofbeans.sqlite-wal
