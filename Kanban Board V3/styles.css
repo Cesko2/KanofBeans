@@ -186,6 +186,35 @@ button {
     background: #ffffff;
 }
 
+/* Task editing Color box */
+.color-option{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 5px 8px; 
+    border-radius: 4px;
+    background: var(--light-color);
+    color: var(--dark-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/*  Task editing color changer   */ 
+.color-option input{
+    width: 28px;
+    height: 45 px;
+    padding: 2px;
+
+    border: none;
+    border-radius: 3px;
+    background: var(--light-color);
+    cursor: pointer;
+
+}
+
+
 .delete-option {
     background: #9f2d20 !important;
     color: white !important;
@@ -266,6 +295,15 @@ outline: 2px solid var(--subcolor);
 width: 250px;
 }
 
+/* Color box stays same size  */
+#todo-form #todo-color{
+    width: 50px;
+    height: 45px;
+    padding: 3px;
+    cursor: pointer;
+}
+
+
 /* Lanes */
 
 .lanes {
@@ -324,6 +362,58 @@ width: 250px;
 .task-text {
     flex: 1;
 }
+
+#todo-form #todo-due{
+    width:auto;
+    cursor: pointer; 
+}
+
+.task-body{
+    flex: 1;
+    display:flex; 
+    flex-direction: column;
+    gap: 4px;
+}
+
+.task-due{
+    font-size:12px;
+    opacity: 0.8;
+}
+
+.task.overdue{
+    outline: 3px solid red;
+    outline-offset: 2px;
+}
+
+.task.overdue .task-due{
+    font-weight: bold;
+    opacity: 1;
+}
+
+.due-option{
+    display:flex; 
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    padding: 0 4px;
+    color:var(--dark-text);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.due-option input{
+    padding:6px;
+    border:none;
+    border-radius: 5px;
+    background: var(--light-color);
+    color: var(--dark-text);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+
+
 
 /* Responsive */
 

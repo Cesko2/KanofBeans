@@ -51,7 +51,15 @@
             placeholder="New TODO..."
           />
 
-          <select id="todo-color">
+          <!-- Color picker For any color -->
+          <input 
+            id = "todo-color"
+            type = "color"
+            value = "red"
+            list = "preset-color"
+          />
+
+          <datalist id="preset-color">
             <option value="#ef4444">Red</option>
             <option value="#facc15">Yellow</option>
             <option value="#3b82f6">Blue</option>
@@ -61,7 +69,14 @@
             <option value="#ec4899">Pink</option>
             <option value="#9ca3af">Gray</option>
             <option value="#ffffff">White</option>
-          </select>
+          </datalist>
+
+          <!-- due date -->
+          <input 
+          id = "todo-due"
+          type = "date"
+          title = "Due Date"
+          />
 
           <button class="primary-button" type="submit">
             Add +
