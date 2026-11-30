@@ -366,9 +366,6 @@ function openBoard(boardId) {
     const tasks = boardDoc.getMap("tasks");
     const lanesMap = boardDoc.getMap("lanes");
 
-    function getLanesMap() {
-      return boardDoc.getMap("lanes");
-    }
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
@@ -490,6 +487,10 @@ function renderOnlineUsers(awareness) {
 
 function getTasksMap() {
     return boardDoc.getMap("tasks");
+}
+
+function getLanesMap() {
+    return boardDoc.getMap("lanes");
 }
 
 // Gets todays date 
