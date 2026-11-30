@@ -199,6 +199,9 @@ async function createNewBoard() {
         name: name.trim()
     });
 
+    createLane("todo");
+    createLane("Doing");
+    createLane("Done");
     openBoard(boardId);
 }
 
@@ -406,9 +409,6 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
-    createLane("todo");
-    createLane("Doing");
-    createLane("Done");
     renderLanes();
     renderTasks(tasks);
 }
