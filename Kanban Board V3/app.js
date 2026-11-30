@@ -198,6 +198,7 @@ async function createNewBoard() {
     boardRegistry.set(boardId, {
         name: name.trim()
     });
+    
 
     createLane("todo");
     createLane("Doing");
@@ -369,6 +370,7 @@ function openBoard(boardId) {
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
     const lanesMap = boardDoc.getMap("lanes");
+    
 
 
     if (!metadata.has("title")) {
