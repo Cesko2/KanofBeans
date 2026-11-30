@@ -829,6 +829,7 @@ function createLaneElement(laneId, name) {
   lane.dataset.lane = laneId;
 
   const deleteButton = document.createElement("button");
+  deleteButton.className ="primary-button";
   deleteButton.innerText = "✕";
 
   deleteButton.addEventListener("click", () => {
