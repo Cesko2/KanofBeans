@@ -7,7 +7,25 @@ window.location.hostname === "localhost"
 ? "ws://localhost:1234"
 : `ws://${window.location.hostname}:1234`;
 
-const ROOT_ROOM = "kanban-board-registry";
+const AUTH_URL = `http://${window.location.hostname}:3000`;
+const authToken = localStorage.getItem("authToken");
+
+if (!authToken) {
+    window.location.href = "/auth.html";
+}
+
+function decodeToken(token) {
+    const encodedPayload = token.split(".")[1];
+    const base64Payload = encodedPayload
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+
+    return JSON.parse(atob(base64Payload));
+}
+
+const currentUser = decodeToken(authToken);
+const currentUserId = Number(currentUser.id);
+const ROOT_ROOM = `kanban-board-registry-${currentUserId}`;
 
 const boardMenuView = document.getElementById("board-menu-view");
 const boardView = document.getElementById("board-view");
@@ -28,8 +46,12 @@ const todoColor = document.getElementById("todo-color");
 const todoDue = document.getElementById("todo-due"); // due date input 
 const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
+const shareBoardButton = document.getElementById("share-board-button");
+const lanesContainer = document.getElementById("lanes");
 
-const lanes = document.querySelectorAll(".swim-lane");
+function getLanes() {
+  return document.querySelectorAll(".swim-lane");
+}
 
 const colors = [
     { name: "Red", value: "#ef4444" },
@@ -51,12 +73,19 @@ let offlineProvider = null;
 let activeMenu = null;
 let draggedTaskId = null;
 
+
+const openDescriptions = new Set(); // const for descriptions 
+
+const boardRoles = new Map(); // Role for the Board 
+const boardOwners = new Map() // usernames of the boards owner
+
 const rootDoc = new Y.Doc();
 
 const rootProvider = new HocuspocusProvider({
   url: WEBSOCKET_URL,
   name: ROOT_ROOM,
   document: rootDoc,
+  token: authToken,
 
   onConnect() {
     connectionStatus.innerText = "Connected";
@@ -72,6 +101,49 @@ const rootProvider = new HocuspocusProvider({
 });
 
 const boardRegistry = rootDoc.getMap("boards");
+
+async function loadAccessibleBoards() {
+    const response = await fetch(`${AUTH_URL}/boards`, {
+        headers: {
+            "Authorization": `Bearer ${authToken}`
+        }
+    });
+
+    if (!response.ok) {
+        return;
+    }
+
+    const data = await response.json();
+
+    data.boards.forEach((board) => {
+        boardRoles.set(board.boardId, board.role);  // What roles 
+        boardOwners.set(board.boardId, board.ownerName); // who owns it 
+
+        if (!boardRegistry.has(board.boardId)) {
+            boardRegistry.set(board.boardId, {
+                name: board.name
+            });
+        }
+    });
+
+    // Severs list has all the right boards , if there are any in personal list then delete them , eg. shared boards may have been deleteed by owner 
+    const allowedIds = new Set(data.boards.map((board) => board.boardId));
+
+    Array.from(boardRegistry.keys()).forEach((boardId) => {
+        if (!allowedIds.has(boardId)){
+            boardRegistry.delete(boardId);
+            boardRoles.delete(boardId);
+            boardOwners.delete(boardId);
+        }
+    });
+
+
+    // redo boards incase boards labels  dont show who owns it 
+    if(boardView.classList.contains("hidden")){
+        renderBoardMenu();
+    }
+
+}
 
 boardRegistry.observe(() => {
     if (boardView.classList.contains("hidden")) {
@@ -94,7 +166,7 @@ function closeActiveMenu() {
     }
 }
 
-function createNewBoard() {
+async function createNewBoard() {
     const name = prompt("Enter a name for the new board:");
 
     if (!name || name.trim() === "") {
@@ -103,9 +175,30 @@ function createNewBoard() {
 
     const boardId = createId();
 
+    const response = await fetch(`${AUTH_URL}/boards`, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${authToken}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            boardId,
+            name: name.trim()
+        })
+    });
+
+    if (!response.ok) {
+        alert("The board could not be created. Please log in again.");
+        return;
+    }
+
+    boardRoles.set(boardId, "owner"); // Sets you as owner once created
+
+
     boardRegistry.set(boardId, {
         name: name.trim()
     });
+    
 
     openBoard(boardId);
 }
@@ -139,6 +232,28 @@ function renderBoardMenu() {
         openButton.innerText = boardInfo.name;
         openButton.type = "button";
 
+        // labels 
+        const role = boardRoles.get(boardId); 
+        const ownerName = boardOwners.get(boardId);
+
+        // Add your label once your role is known 
+        if(role){
+            const roleLabel = document.createElement("span");
+            roleLabel.classList.add("board-role");
+
+            if(role === "owner"){
+                roleLabel.innerText = "Owner";
+            }else{
+                roleLabel.innerText = ownerName ? `${ownerName} shared with you`: "Shared with you" ;
+                roleLabel.classList.add("shared");
+            }
+
+            openButton.appendChild(roleLabel);
+
+        }
+
+
+
         optionsButton.addEventListener("click", (event) => {
             event.stopPropagation();
             showBoardMenu(boardId, boardInfo, optionsButton);
@@ -164,8 +279,12 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
     const renameButton = document.createElement("button");
     renameButton.innerText = "Rename board";
 
+    // checks if youre owner
+    const isOwner = boardRoles.get(boardId) === "owner";
+
+
     const deleteButton = document.createElement("button");
-    deleteButton.innerText = "Delete board";
+    deleteButton.innerText = isOwner ? "Delete board" : "Remove from my Boards"; // if owner -> deletes ; if member -> removes from your boards  
     deleteButton.classList.add("delete-option");
 
     renameButton.addEventListener("click", () => {
@@ -183,17 +302,33 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
         closeActiveMenu();
     });
 
-    deleteButton.addEventListener("click", () => {
-        const confirmed = confirm(
-            `Delete "${boardInfo.name}"?`
+    // lets server know so it doesnt come back when refreshed
+    deleteButton.addEventListener("click", async () => {
+        const confirmed = confirm(isOwner
+            ? `Delete "${boardInfo.name}" for everyone its shared with?` : `Remove "${boardInfo.name}" from your boards?`
         );
 
         if (!confirmed) {
             return;
         }
 
-        boardRegistry.delete(boardId);
         closeActiveMenu();
+
+        // Asks the server to either delete (owner) or remove board (member)
+        const response = await fetch(
+            `${AUTH_URL}/boards/${encodeURIComponent(boardId)}`, {
+                method: "DELETE", 
+                headers:{
+                    "Authorization": `Bearer ${authToken}`
+                }
+            }
+        );
+
+        boardRoles.delete(boardId);
+        boardOwners.delete(boardId);
+        boardRegistry.delete(boardId);
+
+        
     });
 
     menu.appendChild(renameButton);
@@ -203,8 +338,8 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
 
     const position = optionsButton.getBoundingClientRect();
 
-    menu.style.top = `${position.bottom + 8}px`;
-    menu.style.left = `${position.left}px`;
+    menu.style.top = `${position.bottom + 8 + window.scrollY}px`;
+    menu.style.left = `${position.left + window.scrollX}px`;
 
     activeMenu = menu;
 }
@@ -219,7 +354,8 @@ function openBoard(boardId) {
     boardProvider = new HocuspocusProvider({
         url: WEBSOCKET_URL,
         name: `kanban-board-${boardId}`,
-        document: boardDoc
+        document: boardDoc,
+        token: authToken
     });
 
     offlineProvider = new IndexeddbPersistence(
@@ -230,6 +366,9 @@ function openBoard(boardId) {
     const boardInfo = boardRegistry.get(boardId);
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
+    const lanesMap = boardDoc.getMap("lanes");
+    
+
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
@@ -243,6 +382,26 @@ function openBoard(boardId) {
         renderTasks(tasks);
     });
 
+    lanesMap.observe(() => {
+      renderLanes();
+      renderTasks(tasks);
+      getLanes().forEach((lane) => {
+        lane.addEventListener("dragover", (event) => {
+          event.preventDefault();
+        });
+
+        lane.addEventListener("drop", (event) => {
+          event.preventDefault();
+
+          if (!draggedTaskId) {
+             return;
+          }
+
+          moveTask(draggedTaskId, lane.dataset.lane);
+        });
+      });
+    });
+
     boardProvider.on("status", ({ status }) => {
         connectionStatus.innerText =
         status === "connected"
@@ -251,7 +410,7 @@ function openBoard(boardId) {
     });
 
     boardProvider.awareness.setLocalStateField("user", {
-        name: "User",
+        name: currentUser.username,
         color: "#2563eb"
     });
 
@@ -264,7 +423,41 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
+    renderLanes();
     renderTasks(tasks);
+}
+
+async function shareCurrentBoard() {
+    if (!currentBoardId) {
+        return;
+    }
+
+    const username = prompt("Enter the username to share this board with:");
+
+    if (!username || !username.trim()) {
+        return;
+    }
+
+    const response = await fetch(
+        `${AUTH_URL}/boards/${encodeURIComponent(currentBoardId)}/share`,
+        {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${authToken}`,
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ username: username.trim() })
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        alert(data.error || "The board could not be shared.");
+        return;
+    }
+
+    alert(data.message);
 }
 
 function closeBoardConnection() {
@@ -311,6 +504,10 @@ function getTasksMap() {
     return boardDoc.getMap("tasks");
 }
 
+function getLanesMap() {
+    return boardDoc.getMap("lanes");
+}
+
 // Gets todays date 
 function getTodayString(){
     const now = new Date();
@@ -336,7 +533,8 @@ function createTask(text, color, due) {
 
     task.set("text", text);
     task.set("color", color);
-    task.set("lane", "todo");
+    const firstLaneId = getLanesMap().keys().next().value;
+    task.set("lane", firstLaneId);
     task.set("position", Date.now());
 
     tasks.set(taskId, task);
@@ -354,7 +552,7 @@ function getTaskEntries(tasks) {
 }
 
 function renderTasks(tasks) {
-    lanes.forEach((lane) => {
+    getLanes().forEach((lane) => {
         const laneName = lane.dataset.lane;
         const taskList = lane.querySelector(".task-list");
 
@@ -406,6 +604,51 @@ function createTaskElement(taskId, task) {
         }
         body.appendChild(dueLabel);
     }
+
+    // tasks descriptions 
+    const description = task.get("description");
+
+
+    // only add if the task had the description 
+    if(description){
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.classList.add("description-toggle");
+
+
+        const details = document.createElement("p");
+        details.classList.add("task-description");
+        details.innerText = description;
+
+        // show or hide text 
+        function updateToggle(){
+            const isOpen = openDescriptions.has(taskId);
+
+            details.classList.toggle("hidden", !isOpen);
+            toggle.innerText = isOpen ? "▾ Hide Details" : "▸ Show Details ";
+        }
+
+        // click event 
+        toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+
+            if(openDescriptions.has(taskId)){
+                openDescriptions.delete(taskId);
+            }else{
+                openDescriptions.add(taskId);
+            }
+
+            updateToggle();
+        });
+
+        updateToggle();
+
+        body.appendChild(toggle);
+        body.appendChild(details);
+    }
+
+
+
 
 
 
@@ -478,6 +721,34 @@ function showTaskMenu(taskId, task, optionsButton) {
         closeActiveMenu();
     });
 
+    // description label 
+    const descriptionOption = document.createElement("label");
+    descriptionOption.classList.add("description-option");
+    descriptionOption.innerText = "Description:";
+
+    // description text box 
+    const descriptionInput = document.createElement("textarea");
+    descriptionInput.rows = 3;
+    descriptionInput.placeholder = "Add in details...";
+    descriptionInput.value = task.get("description") || "";
+
+    descriptionOption.appendChild(descriptionInput);
+
+    descriptionInput.addEventListener("change", () => {
+        const newDescription = descriptionInput.value.trim();
+
+        // save new description 
+        if(newDescription){
+            openDescriptions.add(taskId);
+            task.set("description", newDescription); 
+        }else{
+            task.delete("description"); // remove description if text box is empty 
+        }
+    });
+
+
+
+
     const deleteButton = document.createElement("button");
     deleteButton.innerText = "Delete task";
     deleteButton.classList.add("delete-option");
@@ -513,30 +784,97 @@ function showTaskMenu(taskId, task, optionsButton) {
     menu.appendChild(editButton);
     menu.appendChild(colorOption);
     menu.appendChild(dueOption); // Added due date row 
+    menu.appendChild(descriptionOption); // Added description option 
     menu.appendChild(deleteButton);
 
     document.body.appendChild(menu);
 
     const position = optionsButton.getBoundingClientRect();
 
-    menu.style.top = `${position.bottom + 8}px`;
-    menu.style.left = `${position.right - menu.offsetWidth}px`;
+    // added in so that edit task stays in place now 
+    menu.style.top = `${position.bottom + 8 + window.scrollY}px`;
+    menu.style.left = `${position.right - menu.offsetWidth + window.scrollX}px`;
 
     activeMenu = menu;
 }
 
-function moveTask(taskId, laneName) {
+function moveTask(taskId, laneId) {
     const task = getTasksMap().get(taskId);
 
     if (!task) {
         return;
     }
 
-    task.set("lane", laneName);
+    task.set("lane", laneId);
     task.set("position", Date.now());
 }
 
+function renderLanes() {
+  lanesContainer.innerHTML ="";
+
+  getLanesMap().forEach((lane, laneId) => {
+    createLaneElement(laneId, lane.get("laneName"));
+  });
+}
+
+function deleteLane(laneId) {
+  const lanes = getLanesMap();
+  lanes.delete(laneId);
+}
+
+function createLaneElement(laneId, name) {
+  const lane = document.createElement("section");
+
+  lane.className = "swim-lane";
+  lane.dataset.lane = laneId;
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className ="primary-button";
+  deleteButton.innerText = "✕";
+
+  deleteButton.addEventListener("click", () => {
+    deleteLane(laneId);
+  });
+
+  lane.innerHTML = `
+    <h2 class="heading">${name}</h2>
+    <div class="task-list"></div>
+    `;
+
+  lane.appendChild(deleteButton);
+  lanesContainer.appendChild(lane);
+}
+
+const sectionForm = document.getElementById("section-form");
+
+function createLane(text) {
+    const lanes = getLanesMap();
+    const laneId = createId();
+    const lane = new Y.Map();
+
+    lane.set("laneName", text);
+    lane.set("position", Date.now());
+
+    lanes.set(laneId, lane);
+}
+
+sectionForm.addEventListener("submit", () => {
+  event.preventDefault();
+  const name = document.getElementById("section-name").value.trim(); 
+
+  if (!name) {
+    return;
+  }
+
+  createLane(name);
+  document.getElementById("section-name").value = "";
+});
+
 createBoardButton.addEventListener("click", createNewBoard);
+
+if (shareBoardButton) {
+    shareBoardButton.addEventListener("click", shareCurrentBoard);
+}
 
 backToBoardsButton.addEventListener("click", showBoardList);
 
@@ -578,22 +916,6 @@ boardTitle.addEventListener("blur", () => {
     }
 });
 
-lanes.forEach((lane) => {
-    lane.addEventListener("dragover", (event) => {
-        event.preventDefault();
-    });
-
-    lane.addEventListener("drop", (event) => {
-        event.preventDefault();
-
-        if (!draggedTaskId) {
-            return;
-        }
-
-        moveTask(draggedTaskId, lane.dataset.lane);
-    });
-});
-
 document.addEventListener("click", (event) => {
     if (
         activeMenu &&
@@ -606,3 +928,21 @@ document.addEventListener("click", (event) => {
 });
 
 renderBoardMenu();
+
+// Check your boards against the server 
+let accessibleBoardsLoaded = false;
+
+rootProvider.on("synced", ({state }) => {
+
+    if(!state || accessibleBoardsLoaded){
+        return;
+    }
+
+accessibleBoardsLoaded = true;
+
+loadAccessibleBoards().catch((error) => {
+    console.error("Could not load shared boards:", error);
+});
+
+});
+

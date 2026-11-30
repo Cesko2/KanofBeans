@@ -140,6 +140,24 @@ button {
     color: #9b5f36;
 }
 
+.board-role{
+    display:block;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--light-color);
+    color: var(--dark-text);
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.board-role.shared{
+    background: var(--dark-text);
+    color: var(--light-color);
+}
+
+
 .empty-message {
     grid-column: 1 / -1;
     padding: 40px;
@@ -152,7 +170,7 @@ button {
 
 .board-menu,
 .task-menu {
-    position: fixed;
+    position: absolute; 
     z-index: 1000;
 
     display: flex;
@@ -204,7 +222,7 @@ button {
 /*  Task editing color changer   */ 
 .color-option input{
     width: 28px;
-    height: 45 px;
+    height: 45px;
     padding: 2px;
 
     border: none;
@@ -295,6 +313,25 @@ outline: 2px solid var(--subcolor);
 width: 250px;
 }
 
+#section-form {
+display: flex;
+align-items: center;
+gap: 12px;
+
+max-width: 1400px;
+margin: 24px auto 0;
+}
+
+#section-form input,
+#section-form select {
+padding: 12px;
+border: none;
+border-radius: 5px;
+background: var(--light-color);
+color: var(--dark-text);
+outline: none;
+}
+
 /* Color box stays same size  */
 #todo-form #todo-color{
     width: 50px;
@@ -363,6 +400,9 @@ width: 250px;
     flex: 1;
 }
 
+
+
+/*  All the due styling */
 #todo-form #todo-due{
     width:auto;
     cursor: pointer; 
@@ -412,6 +452,58 @@ width: 250px;
     cursor: pointer;
 }
 
+/*All of the description styling  */ 
+.description-toggle {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: none ;
+    color: inherit;
+    font-size: 12px;
+    opacity: .8;
+}
+
+.description-toggle:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+.task-description{
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    opacity: 0.8;
+}
+
+.description-option{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 3px;
+    color: var(--dark-text);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+
+
+.description-option textarea{
+    width: 100%;
+    min-width: 200px;
+    padding: 5px;
+    border: none ;
+    border-radius: 5px;
+    background: var(--light-color);
+    color: var(--dark-text);
+    font-size: 13px;
+    font-weight: normal;
+    resize: vertical;
+}
+
+
+
+
+
 
 
 
@@ -460,5 +552,138 @@ width: 250px;
     #todo-form input {
     flex: 1;
     min-width: 180px;
+    }
+}
+/* KanofBeans authentication screen */
+.auth-page {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #48260d, #75451f);
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.auth-card {
+    padding: 42px 36px;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    text-align: center;
+}
+
+.auth-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: #48260d;
+    font-size: 32px;
+}
+
+.auth-card h1 {
+    margin: 0;
+    color: #48260d;
+    font-size: 32px;
+}
+
+.auth-subtitle {
+    margin: 10px 0 24px;
+    color: #777;
+    font-size: 15px;
+}
+
+.auth-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.auth-tab {
+    flex: 1;
+    padding: 10px;
+    border: 0;
+    border-bottom: 2px solid #e5e5e5;
+    background: transparent;
+    color: #777;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.auth-tab.active {
+    border-bottom-color: #48260d;
+    color: #48260d;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.auth-form label {
+    margin: 12px 0 7px;
+    color: #48260d;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-form input {
+    width: 100%;
+    padding: 13px 14px;
+    box-sizing: border-box;
+    border: 1px solid #d6d6d6;
+    border-radius: 8px;
+    outline: none;
+    font-size: 15px;
+}
+
+.auth-form input:focus {
+    border-color: #dcb69a;
+    box-shadow: 0 0 0 3px rgba(220, 182, 154, 0.35);
+}
+
+.auth-button {
+    margin-top: 26px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #48260d;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.auth-button:hover {
+    background: #633915;
+}
+
+.auth-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.auth-message {
+    min-height: 20px;
+    margin: 16px 0 0;
+    color: #c0392b;
+    text-align: center;
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 34px 24px;
     }
 }

@@ -30,6 +30,10 @@
             ← Back to Boards
           </button>
 
+          <button id="share-board-button" class="secondary-button">
+            Share Board
+          </button>
+
           <h1
             id="board-title"
             class="board-title"
@@ -83,7 +87,18 @@
           </button>
         </form>
 
-        <div class="lanes">
+        <form id="section-form">
+          <input
+            id="section-name"
+            type="text"
+            placeholder="New Section..."
+          />
+          <button id="addColumnBtn" class="primary-button" type="submit">
+            Add +
+          </button>
+        </form>
+
+        <div id="lanes" class="lanes">
           <section class="swim-lane" data-lane="todo">
             <h2 class="heading">TODO</h2>
             <div class="task-list"></div>
