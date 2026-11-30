@@ -175,12 +175,13 @@ app.post("/boards", authenticateToken, (req, res) => {
 
     res.status(201).json({ message: "Board created", boardId });
 });
-
+// Added in owner name so we know who owns a board 
 app.get("/boards", authenticateToken, (req, res) => {
     const boards = db.prepare(`
-        SELECT b.board_id AS boardId, b.name, bm.role
+        SELECT b.board_id AS boardId, b.name, bm.role , u.username AS ownerName
         FROM boards b
         INNER JOIN board_members bm ON bm.board_id = b.board_id
+        INNER JOIN users u ON u.id = b.owner_id 
         WHERE bm.user_id = ?
         ORDER BY b.created_at ASC
     `).all(Number(req.user.id));
@@ -218,6 +219,35 @@ app.post("/boards/:boardId/share", authenticateToken, (req, res) => {
 
     res.json({ message: `Board shared with ${targetUser.username}` });
 });
+
+// Deletes the board if ownder, removes if memeber 
+// owner deletes access for everyone 
+// member just removes yourself from the boards , everyone else can still see the board if it in 
+app.delete("/boards/:boardId", authenticateToken, (req,res) => {
+    const boardId = req.params.boardId;
+    const userId = Number(req.user.id);
+
+    const membership = db.prepare(` SELECT role FROM board_members WHERE board_id = ? AND user_id = ? `).get(boardId, userId);
+
+    // owner deleting everything 
+   if(membership.role === "owner"){
+    db.prepare("DELETE FROM board_members WHERE board_id = ?").run(boardId);
+    db.prepare("DELETE FROM boards WHERE board_id = ?").run(boardId);
+
+
+    try{
+        db.prepare("DELETE FROM documents WHERE name = ?").run(`kanban-board-${boardId}`);
+    }catch{
+        }
+    return res.json({message: "Board deleted"});
+   }
+   // member removing self
+   db.prepare(` DELETE FROM board_members WHERE board_id = ? AND user_id = ?`).run(boardId, userId);
+
+   res.json({message: "Board removed from your boards"});
+});
+
+
 
 app.get("/boards/:boardId/access", authenticateToken, (req, res) => {
     const membership = db.prepare(`

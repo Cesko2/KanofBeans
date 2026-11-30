@@ -73,7 +73,8 @@ let draggedTaskId = null;
 
 const openDescriptions = new Set(); // const for descriptions 
 
-
+const boardRoles = new Map(); // Role for the Board 
+const boardOwners = new Map() // usernames of the boards owner
 
 const rootDoc = new Y.Doc();
 
@@ -112,12 +113,33 @@ async function loadAccessibleBoards() {
     const data = await response.json();
 
     data.boards.forEach((board) => {
+        boardRoles.set(board.boardId, board.role);  // What roles 
+        boardOwners.set(board.boardId, board.ownerName); // who owns it 
+
         if (!boardRegistry.has(board.boardId)) {
             boardRegistry.set(board.boardId, {
                 name: board.name
             });
         }
     });
+
+    // Severs list has all the right boards , if there are any in personal list then delete them , eg. shared boards may have been deleteed by owner 
+    const allowedIds = new Set(data.boards.map((board) => board.boardId));
+
+    Array.from(boardRegistry.keys()).forEach((boardId) => {
+        if (!allowedIds.has(boardId)){
+            boardRegistry.delete(boardId);
+            boardRoles.delete(boardId);
+            boardOwners.delete(boardId);
+        }
+    });
+
+
+    // redo boards incase boards labels  dont show who owns it 
+    if(boardView.classList.contains("hidden")){
+        renderBoardMenu();
+    }
+
 }
 
 boardRegistry.observe(() => {
@@ -167,6 +189,9 @@ async function createNewBoard() {
         return;
     }
 
+    boardRoles.set(boardId, "owner"); // Sets you as owner once created
+
+
     boardRegistry.set(boardId, {
         name: name.trim()
     });
@@ -203,6 +228,28 @@ function renderBoardMenu() {
         openButton.innerText = boardInfo.name;
         openButton.type = "button";
 
+        // labels 
+        const role = boardRoles.get(boardId); 
+        const ownerName = boardOwners.get(boardId);
+
+        // Add your label once your role is known 
+        if(role){
+            const roleLabel = document.createElement("span");
+            roleLabel.classList.add("board-role");
+
+            if(role === "owner"){
+                roleLabel.innerText = "Owner";
+            }else{
+                roleLabel.innerText = ownerName ? `${ownerName} shared with you`: "Shared with you" ;
+                roleLabel.classList.add("shared");
+            }
+
+            openButton.appendChild(roleLabel);
+
+        }
+
+
+
         optionsButton.addEventListener("click", (event) => {
             event.stopPropagation();
             showBoardMenu(boardId, boardInfo, optionsButton);
@@ -228,8 +275,12 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
     const renameButton = document.createElement("button");
     renameButton.innerText = "Rename board";
 
+    // checks if youre owner
+    const isOwner = boardRoles.get(boardId) === "owner";
+
+
     const deleteButton = document.createElement("button");
-    deleteButton.innerText = "Delete board";
+    deleteButton.innerText = isOwner ? "Delete board" : "Remove from my Boards"; // if owner -> deletes ; if member -> removes from your boards  
     deleteButton.classList.add("delete-option");
 
     renameButton.addEventListener("click", () => {
@@ -247,17 +298,33 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
         closeActiveMenu();
     });
 
-    deleteButton.addEventListener("click", () => {
-        const confirmed = confirm(
-            `Delete "${boardInfo.name}"?`
+    // lets server know so it doesnt come back when refreshed
+    deleteButton.addEventListener("click", async () => {
+        const confirmed = confirm(isOwner
+            ? `Delete "${boardInfo.name}" for everyone its shared with?` : `Remove "${boardInfo.name}" from your boards?`
         );
 
         if (!confirmed) {
             return;
         }
 
-        boardRegistry.delete(boardId);
         closeActiveMenu();
+
+        // Asks the server to either delete (owner) or remove board (member)
+        const response = await fetch(
+            `${AUTH_URL}/boards/${encodeURIComponent(boardId)}`, {
+                method: "DELETE", 
+                headers:{
+                    "Authorization": `Bearer ${authToken}`
+                }
+            }
+        );
+
+        boardRoles.delete(boardId);
+        boardOwners.delete(boardId);
+        boardRegistry.delete(boardId);
+
+        
     });
 
     menu.appendChild(renameButton);
@@ -691,6 +758,7 @@ function showTaskMenu(taskId, task, optionsButton) {
 
     const position = optionsButton.getBoundingClientRect();
 
+    // added in so that edit task stays in place now 
     menu.style.top = `${position.bottom + 8 + window.scrollY}px`;
     menu.style.left = `${position.right - menu.offsetWidth + window.scrollX}px`;
 
@@ -782,6 +850,21 @@ document.addEventListener("click", (event) => {
 });
 
 renderBoardMenu();
+
+// Check your boards against the server 
+let accessibleBoardsLoaded = false;
+
+rootProvider.on("synced", ({state }) => {
+
+    if(!state || accessibleBoardsLoaded){
+        return;
+    }
+
+accessibleBoardsLoaded = true;
+
 loadAccessibleBoards().catch((error) => {
     console.error("Could not load shared boards:", error);
 });
+
+});
+
