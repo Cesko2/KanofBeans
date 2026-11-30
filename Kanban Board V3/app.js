@@ -797,7 +797,7 @@ function moveTask(taskId, laneName) {
 function renderLanes() {
   lanesContainer.innerHTML ="";
 
-  lanesMap.forEach((laneName) => {
+  getLanesMap.forEach((laneName) => {
     createLaneElement(laneName);
   });
 }
