@@ -366,6 +366,10 @@ function openBoard(boardId) {
     const tasks = boardDoc.getMap("tasks");
     const lanesMap = boardDoc.getMap("lanes");
 
+    function getLanesMap() {
+      return boardDoc.getMap("lanes");
+    }
+
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
     }
@@ -382,6 +386,7 @@ function openBoard(boardId) {
       renderLanes();
       renderTasks(tasks);
     });
+
     boardProvider.on("status", ({ status }) => {
         connectionStatus.innerText =
         status === "connected"
@@ -403,9 +408,9 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
-    lanesMap.push(["todo"]);
-    lanesMap.push(["doing"]);
-    lanesMap.push(["done"]);
+    createLane("todo");
+    createLane("Doing");
+    createLane("Done");
     renderLanes();
     renderTasks(tasks);
 }
@@ -813,12 +818,25 @@ function createLaneElement(name) {
 
 const sectionForm = document.getElementById("section-form");
 
+function createLane(text) {
+    const lanes = getLanesMap();
+    const laneId = createId();
+    const lane = new Y.Map();
+
+    lane.set("text", text);
+    lane.set("position", Date.now());
+
+    lanes.set(laneId, lane);
+}
+
 sectionForm.addEventListener("submit", () => {
   const name = document.getElementById("section-name").value.trim(); 
 
-  if (!name) return;
+  if (!name) {
+    return;
+  }
 
-  lanesMap.push([name.toLowerCase()]);
+  createLane(name);
   document.getElementById("section-name").value = "";
 });
 
