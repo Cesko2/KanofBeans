@@ -817,11 +817,23 @@ function renderLanes() {
   });
 }
 
+function deleteLane(laneId) {
+  const lanes = getLanesMap();
+  lanes.delete(laneId);
+}
+
 function createLaneElement(laneId, name) {
   const lane = document.createElement("section");
 
   lane.className = "swim-lane";
   lane.dataset.lane = laneId;
+
+  const deleteButton = document.createElement("button");
+  deteleButton.innerText = "✕";
+
+  deleteButton.addEventListener("click", () => {
+    deleteLane(laneId);
+  });
 
   lane.innerHTML = `
     <h2 class="heading">${name}</h2>
