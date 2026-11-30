@@ -518,7 +518,8 @@ function createTask(text, color, due) {
 
     task.set("text", text);
     task.set("color", color);
-    task.set("lane", "todo");
+    const firstLaneId = getLanesMap().keys().next().value;
+    task.set("lane", firstLaneId);
     task.set("position", Date.now());
 
     tasks.set(taskId, task);
