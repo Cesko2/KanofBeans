@@ -783,14 +783,14 @@ function showTaskMenu(taskId, task, optionsButton) {
     activeMenu = menu;
 }
 
-function moveTask(taskId, laneName) {
+function moveTask(taskId, laneId) {
     const task = getTasksMap().get(taskId);
 
     if (!task) {
         return;
     }
 
-    task.set("lane", laneName);
+    task.set("lane", laneId);
     task.set("position", Date.now());
 }
 
