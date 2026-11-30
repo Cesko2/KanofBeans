@@ -200,9 +200,6 @@ async function createNewBoard() {
     });
     
 
-    createLane("todo");
-    createLane("Doing");
-    createLane("Done");
     openBoard(boardId);
 }
 
@@ -825,7 +822,7 @@ function createLane(text) {
     const laneId = createId();
     const lane = new Y.Map();
 
-    lane.set("text", text);
+    lane.set("laneName", text);
     lane.set("position", Date.now());
 
     lanes.set(laneId, lane);
