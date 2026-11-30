@@ -47,6 +47,7 @@ const todoDue = document.getElementById("todo-due"); // due date input
 const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
 const shareBoardButton = document.getElementById("share-board-button");
+const lanesContainer = document.getElementById("lanes");
 
 function getLanes() {
   return document.querySelectorAll(".swim-lane");
