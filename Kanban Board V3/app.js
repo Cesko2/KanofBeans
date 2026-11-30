@@ -378,6 +378,10 @@ function openBoard(boardId) {
         renderTasks(tasks);
     });
 
+    lanesMap.observe(() => {
+      renderLanes();
+      renderTasks(tasks);
+    });
     boardProvider.on("status", ({ status }) => {
         connectionStatus.innerText =
         status === "connected"
@@ -808,11 +812,6 @@ function createLaneElement(name) {
 }
 
 const sectionForm = document.getElementById("section-form");
-
-lanesMap.observe(() => {
-  renderLanes();
-  renderTasks(tasks);
-});
 
 sectionForm.addEventListener("submit", () => {
   const name = document.getElementById("section-name").value.trim(); 
