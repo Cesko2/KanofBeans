@@ -30,7 +30,6 @@ const ROOT_ROOM = `kanban-board-registry-${currentUserId}`;
 const boardMenuView = document.getElementById("board-menu-view");
 const boardView = document.getElementById("board-view");
 const boardList = document.getElementById("board-list");
-const lanesMap = boardDoc.getMap("lanes");
 
 const createBoardButton = document.getElementById(
     "create-board-button"
@@ -101,6 +100,7 @@ const rootProvider = new HocuspocusProvider({
 });
 
 const boardRegistry = rootDoc.getMap("boards");
+const lanesMap = boardDoc.getMap("lanes");
 
 async function loadAccessibleBoards() {
     const response = await fetch(`${AUTH_URL}/boards`, {
