@@ -519,7 +519,6 @@ function createTask(text, color, due) {
     task.set("text", text);
     task.set("color", color);
     const firstLaneId = getLanesMap().keys().next().value;
-    console.log(firstLaneId);
     task.set("lane", firstLaneId);
     task.set("position", Date.now());
 
@@ -798,8 +797,8 @@ function moveTask(taskId, laneName) {
 function renderLanes() {
   lanesContainer.innerHTML ="";
 
-  getLanesMap().forEach((lane) => {
-    createLaneElement(lane.get("laneId"), lane.get("laneName"));
+  getLanesMap().forEach((lane, laneId) => {
+    createLaneElement(laneId, lane.get("laneName"));
   });
 }
 
