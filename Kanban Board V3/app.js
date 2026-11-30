@@ -47,8 +47,11 @@ const todoDue = document.getElementById("todo-due"); // due date input
 const connectionStatus = document.getElementById("connection-status");
 const onlineUsers = document.getElementById("online-users");
 const shareBoardButton = document.getElementById("share-board-button");
+const lanesContainer = document.getElementById("lanes");
 
-const lanes = document.querySelectorAll(".swim-lane");
+function getLanes() {
+  return document.querySelectorAll(".swim-lane");
+}
 
 const colors = [
     { name: "Red", value: "#ef4444" },
@@ -314,6 +317,7 @@ async function createNewBoard() {
     boardRegistry.set(boardId, {
         name: name.trim()
     });
+    
 
     openBoard(boardId);
 }
@@ -485,6 +489,9 @@ function openBoard(boardId) {
     const boardInfo = boardRegistry.get(boardId);
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
+    const lanesMap = boardDoc.getMap("lanes");
+    
+
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
@@ -498,7 +505,25 @@ function openBoard(boardId) {
         renderTasks(tasks);
     });
 
+    lanesMap.observe(() => {
+      renderLanes();
+      renderTasks(tasks);
+      getLanes().forEach((lane) => {
+        lane.addEventListener("dragover", (event) => {
+          event.preventDefault();
+        });
 
+        lane.addEventListener("drop", (event) => {
+          event.preventDefault();
+
+          if (!draggedTaskId) {
+             return;
+          }
+
+          moveTask(draggedTaskId, lane.dataset.lane);
+        });
+      });
+    });
 
     boardProvider.awareness.setLocalStateField("user", {
         name: currentUser.username,
@@ -514,6 +539,7 @@ function openBoard(boardId) {
 
     boardTitle.innerText = metadata.get("title");
 
+    renderLanes();
     renderTasks(tasks);
 }
 
@@ -601,6 +627,10 @@ function getTasksMap() {
     return boardDoc.getMap("tasks");
 }
 
+function getLanesMap() {
+    return boardDoc.getMap("lanes");
+}
+
 // Gets todays date 
 function getTodayString(){
     const now = new Date();
@@ -626,7 +656,8 @@ function createTask(text, color, due) {
 
     task.set("text", text);
     task.set("color", color);
-    task.set("lane", "todo");
+    const firstLaneId = getLanesMap().keys().next().value;
+    task.set("lane", firstLaneId);
     task.set("position", Date.now());
 
     tasks.set(taskId, task);
@@ -644,7 +675,7 @@ function getTaskEntries(tasks) {
 }
 
 function renderTasks(tasks) {
-    lanes.forEach((lane) => {
+    getLanes().forEach((lane) => {
         const laneName = lane.dataset.lane;
         const taskList = lane.querySelector(".task-list");
 
@@ -890,16 +921,77 @@ function showTaskMenu(taskId, task, optionsButton) {
     activeMenu = menu;
 }
 
-function moveTask(taskId, laneName) {
+function moveTask(taskId, laneId) {
     const task = getTasksMap().get(taskId);
 
     if (!task) {
         return;
     }
 
-    task.set("lane", laneName);
+    task.set("lane", laneId);
     task.set("position", Date.now());
 }
+
+function renderLanes() {
+  lanesContainer.innerHTML ="";
+
+  getLanesMap().forEach((lane, laneId) => {
+    createLaneElement(laneId, lane.get("laneName"));
+  });
+}
+
+function deleteLane(laneId) {
+  const lanes = getLanesMap();
+  lanes.delete(laneId);
+}
+
+function createLaneElement(laneId, name) {
+  const lane = document.createElement("section");
+
+  lane.className = "swim-lane";
+  lane.dataset.lane = laneId;
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className ="primary-button";
+  deleteButton.innerText = "✕";
+
+  deleteButton.addEventListener("click", () => {
+    deleteLane(laneId);
+  });
+
+  lane.innerHTML = `
+    <h2 class="heading">${name}</h2>
+    <div class="task-list"></div>
+    `;
+
+  lane.appendChild(deleteButton);
+  lanesContainer.appendChild(lane);
+}
+
+const sectionForm = document.getElementById("section-form");
+
+function createLane(text) {
+    const lanes = getLanesMap();
+    const laneId = createId();
+    const lane = new Y.Map();
+
+    lane.set("laneName", text);
+    lane.set("position", Date.now());
+
+    lanes.set(laneId, lane);
+}
+
+sectionForm.addEventListener("submit", () => {
+  event.preventDefault();
+  const name = document.getElementById("section-name").value.trim(); 
+
+  if (!name) {
+    return;
+  }
+
+  createLane(name);
+  document.getElementById("section-name").value = "";
+});
 
 createBoardButton.addEventListener("click", createNewBoard);
 
@@ -945,22 +1037,6 @@ boardTitle.addEventListener("blur", () => {
             name: title
         });
     }
-});
-
-lanes.forEach((lane) => {
-    lane.addEventListener("dragover", (event) => {
-        event.preventDefault();
-    });
-
-    lane.addEventListener("drop", (event) => {
-        event.preventDefault();
-
-        if (!draggedTaskId) {
-            return;
-        }
-
-        moveTask(draggedTaskId, lane.dataset.lane);
-    });
 });
 
 document.addEventListener("click", (event) => {
