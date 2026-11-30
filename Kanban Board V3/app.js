@@ -30,6 +30,7 @@ const ROOT_ROOM = `kanban-board-registry-${currentUserId}`;
 const boardMenuView = document.getElementById("board-menu-view");
 const boardView = document.getElementById("board-view");
 const boardList = document.getElementById("board-list");
+const lanesMap = boardDoc.getMap("lanes");
 
 const createBoardButton = document.getElementById(
     "create-board-button"
@@ -368,7 +369,6 @@ function openBoard(boardId) {
     const boardInfo = boardRegistry.get(boardId);
     const metadata = boardDoc.getMap("metadata");
     const tasks = boardDoc.getMap("tasks");
-    const lanesMap = boardDoc.getMap("lanes");
 
     if (!metadata.has("title")) {
         metadata.set("title", boardInfo?.name || "Kanban Board");
