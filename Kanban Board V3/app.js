@@ -385,6 +385,21 @@ function openBoard(boardId) {
     lanesMap.observe(() => {
       renderLanes();
       renderTasks(tasks);
+      getLanes().forEach((lane) => {
+        lane.addEventListener("dragover", (event) => {
+          event.preventDefault();
+        });
+
+        lane.addEventListener("drop", (event) => {
+          event.preventDefault();
+
+          if (!draggedTaskId) {
+             return;
+          }
+
+          moveTask(draggedTaskId, lane.dataset.lane);
+        });
+      });
     });
 
     boardProvider.on("status", ({ status }) => {
@@ -885,22 +900,6 @@ boardTitle.addEventListener("blur", () => {
             name: title
         });
     }
-});
-
-getLanes().forEach((lane) => {
-    lane.addEventListener("dragover", (event) => {
-        event.preventDefault();
-    });
-
-    lane.addEventListener("drop", (event) => {
-        event.preventDefault();
-
-        if (!draggedTaskId) {
-            return;
-        }
-
-        moveTask(draggedTaskId, lane.dataset.lane);
-    });
 });
 
 document.addEventListener("click", (event) => {
