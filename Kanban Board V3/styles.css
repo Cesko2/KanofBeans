@@ -313,6 +313,25 @@ outline: 2px solid var(--subcolor);
 width: 250px;
 }
 
+#section-form {
+display: flex;
+align-items: center;
+gap: 12px;
+
+max-width: 1400px;
+margin: 24px auto 0;
+}
+
+#section-form input,
+#section-form select {
+padding: 12px;
+border: none;
+border-radius: 5px;
+background: var(--light-color);
+color: var(--dark-text);
+outline: none;
+}
+
 /* Color box stays same size  */
 #todo-form #todo-color{
     width: 50px;
