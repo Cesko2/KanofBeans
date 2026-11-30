@@ -830,6 +830,7 @@ function createLane(text) {
 }
 
 sectionForm.addEventListener("submit", () => {
+  event.preventDefault();
   const name = document.getElementById("section-name").value.trim(); 
 
   if (!name) {
