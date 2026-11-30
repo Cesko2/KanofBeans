@@ -152,7 +152,7 @@ button {
 
 .board-menu,
 .task-menu {
-    position: fixed;
+    position: absolute; 
     z-index: 1000;
 
     display: flex;
@@ -204,7 +204,7 @@ button {
 /*  Task editing color changer   */ 
 .color-option input{
     width: 28px;
-    height: 45 px;
+    height: 45px;
     padding: 2px;
 
     border: none;
@@ -363,6 +363,9 @@ width: 250px;
     flex: 1;
 }
 
+
+
+/*  All the due styling */
 #todo-form #todo-due{
     width:auto;
     cursor: pointer; 
@@ -411,6 +414,58 @@ width: 250px;
     font-size: 13px;
     cursor: pointer;
 }
+
+/*All of the description styling  */ 
+.description-toggle {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: none ;
+    color: inherit;
+    font-size: 12px;
+    opacity: .8;
+}
+
+.description-toggle:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+.task-description{
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    opacity: 0.8;
+}
+
+.description-option{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 3px;
+    color: var(--dark-text);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+
+
+.description-option textarea{
+    width: 100%;
+    min-width: 200px;
+    padding: 5px;
+    border: none ;
+    border-radius: 5px;
+    background: var(--light-color);
+    color: var(--dark-text);
+    font-size: 13px;
+    font-weight: normal;
+    resize: vertical;
+}
+
+
+
+
 
 
 

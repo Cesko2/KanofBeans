@@ -70,6 +70,11 @@ let offlineProvider = null;
 let activeMenu = null;
 let draggedTaskId = null;
 
+
+const openDescriptions = new Set(); // const for descriptions 
+
+
+
 const rootDoc = new Y.Doc();
 
 const rootProvider = new HocuspocusProvider({
@@ -262,8 +267,8 @@ function showBoardMenu(boardId, boardInfo, optionsButton) {
 
     const position = optionsButton.getBoundingClientRect();
 
-    menu.style.top = `${position.bottom + 8}px`;
-    menu.style.left = `${position.left}px`;
+    menu.style.top = `${position.bottom + 8 + window.scrollY}px`;
+    menu.style.left = `${position.left + window.scrollX}px`;
 
     activeMenu = menu;
 }
@@ -500,6 +505,51 @@ function createTaskElement(taskId, task) {
         body.appendChild(dueLabel);
     }
 
+    // tasks descriptions 
+    const description = task.get("description");
+
+
+    // only add if the task had the description 
+    if(description){
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.classList.add("description-toggle");
+
+
+        const details = document.createElement("p");
+        details.classList.add("task-description");
+        details.innerText = description;
+
+        // show or hide text 
+        function updateToggle(){
+            const isOpen = openDescriptions.has(taskId);
+
+            details.classList.toggle("hidden", !isOpen);
+            toggle.innerText = isOpen ? "▾ Hide Details" : "▸ Show Details ";
+        }
+
+        // click event 
+        toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+
+            if(openDescriptions.has(taskId)){
+                openDescriptions.delete(taskId);
+            }else{
+                openDescriptions.add(taskId);
+            }
+
+            updateToggle();
+        });
+
+        updateToggle();
+
+        body.appendChild(toggle);
+        body.appendChild(details);
+    }
+
+
+
+
 
 
     const optionsButton = document.createElement("button");
@@ -571,6 +621,34 @@ function showTaskMenu(taskId, task, optionsButton) {
         closeActiveMenu();
     });
 
+    // description label 
+    const descriptionOption = document.createElement("label");
+    descriptionOption.classList.add("description-option");
+    descriptionOption.innerText = "Description:";
+
+    // description text box 
+    const descriptionInput = document.createElement("textarea");
+    descriptionInput.rows = 3;
+    descriptionInput.placeholder = "Add in details...";
+    descriptionInput.value = task.get("description") || "";
+
+    descriptionOption.appendChild(descriptionInput);
+
+    descriptionInput.addEventListener("change", () => {
+        const newDescription = descriptionInput.value.trim();
+
+        // save new description 
+        if(newDescription){
+            openDescriptions.add(taskId);
+            task.set("description", newDescription); 
+        }else{
+            task.delete("description"); // remove description if text box is empty 
+        }
+    });
+
+
+
+
     const deleteButton = document.createElement("button");
     deleteButton.innerText = "Delete task";
     deleteButton.classList.add("delete-option");
@@ -606,14 +684,15 @@ function showTaskMenu(taskId, task, optionsButton) {
     menu.appendChild(editButton);
     menu.appendChild(colorOption);
     menu.appendChild(dueOption); // Added due date row 
+    menu.appendChild(descriptionOption); // Added description option 
     menu.appendChild(deleteButton);
 
     document.body.appendChild(menu);
 
     const position = optionsButton.getBoundingClientRect();
 
-    menu.style.top = `${position.bottom + 8}px`;
-    menu.style.left = `${position.right - menu.offsetWidth}px`;
+    menu.style.top = `${position.bottom + 8 + window.scrollY}px`;
+    menu.style.left = `${position.right - menu.offsetWidth + window.scrollX}px`;
 
     activeMenu = menu;
 }
